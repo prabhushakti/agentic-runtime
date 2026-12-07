@@ -1,0 +1,53 @@
+              GOOGLE CLOUD
+       (Maintained by DevOps team)
+
+       +---------------------------+
+       |     ONE PUBLIC IP         |
+       |       34.xx.xx.xx         |
+       +---------------------------+
+                    |
+                    v
+       +---------------------------+
+       |     GKE GATEWAY           |
+       |                           |
+       | Shared Load Balancer      |
+       |                           |
+       | - HTTPS                   |
+       | - SSL Certificate         |
+       | - URL Routing             |
+       | - Health Checks            |
+       |                           |
+       | Created ONCE              |
+       | Maintained by DevOps      |
+       +---------------------------+
+                    |
+                    |
+       =================================
+               GKE CLUSTER
+       =================================
+                    |
+             Shared Gateway
+                    |
+       +------------+------------+
+       |            |            |
+       v            v            v
+  +----------+ +----------+ +----------+
+  | Argo     | | Gitea    | | Backstage|
+  | HTTPRoute| | HTTPRoute| | HTTPRoute|
+  +----------+ +----------+ +----------+
+       |            |            |
+       v            v            v
+  +----------+ +----------+ +----------+
+  | Namespace| | Namespace| | Namespace|
+  | argo     | | gitea    | | backstage|
+  +----------+ +----------+ +----------+
+       |            |            |
+       v            v            v
+  +----------+ +----------+ +----------+
+  | Service  | | Service  | | Service  |
+  +----------+ +----------+ +----------+
+       |            |            |
+       v            v            v
+  +----------+ +----------+ +----------+
+  | Pods     | | Pods     | | Pods     |
+  +----------+ +----------+ +----------+
