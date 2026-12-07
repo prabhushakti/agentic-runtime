@@ -1,4 +1,13 @@
+The issue with this!!
+* Developers should be able to install and uninstall applications using Helm.
+* Developers should not need Google Cloud permissions to create or modify Load Balancers.
+* All applications must use the same public Load Balancer IP.
+* Developers should not have to manually configure forwarding rules, URL maps, backend services, certificates, or NEGs every time they deploy an application.
+* Applications must be accessible through DNS hostnames, without port forwarding.
+
+----------------------------------------------------------------------------------------
 # TOP DOWN
+-------------------------------------------------------------------------------------------------
                    USER / BROWSER
                          |
                          |
