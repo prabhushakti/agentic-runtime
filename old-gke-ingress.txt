@@ -16,7 +16,13 @@ deployment + service + ingress with host -> ingress controller -> shared gcp loa
                   \
                     \_ _ _ _ _ _ _ _ _ _ExternalDNS controller ->reads ingress host, lb ip creates DNS record (not needed for wildcard rules)
 
-2) wildcard rules - 
+2) wildcard DNS 
+i) create it once i.e *.dev.company.com  --->  34.102.55.12 (Shared Load Balancer Public IP)
+ii) deploy a new app and put host: https://company.com in your Ingress YAML, DNS already resolves it to the Load Balancer IP. You never have to ask anyone for a DNS change.
+iii) issues: 
+  - when two or more teams deploys same host - URL map ends up with two conflicting rules - traffic might split or throw config sync error 
+-  Anyone with permission to create an Ingress or HTTPRoute in any namespace could accidentally (or intentionally) claim a critical hostname like https://company.com.
+- policies can help prevent: require every subdomain to include the namespace or team name, such as <app>-<namespace>.dev.company.com
 
 
 ----------------------------------------------------------------------------------------
