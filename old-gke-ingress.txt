@@ -1,3 +1,4 @@
+https://docs.cloud.google.com/kubernetes-engine/docs/how-to/standalone-neg
 https://docs.cloud.google.com/kubernetes-engine/docs/concepts/ingress
 
 The issue with this!!
