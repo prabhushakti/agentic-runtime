@@ -8,6 +8,17 @@ The issue with this!!
 * Developers should not have to manually configure forwarding rules, URL maps, backend services, certificates, or NEGs every time they deploy an application.
 * Applications must be accessible through DNS hostnames, without port forwarding.
 
+
+Way to improve 
+---------------
+1) ExternalDNS (when wildcard rule is not used) - it is a controller that configures dns 
+deployment + service + ingress with host -> ingress controller -> shared gcp load balancer
+                  \
+                    \_ _ _ _ _ _ _ _ _ _ExternalDNS controller ->reads ingress host, lb ip creates DNS record (not needed for wildcard rules)
+
+2) wildcard rules - 
+
+
 ----------------------------------------------------------------------------------------
 # TOP DOWN
 -------------------------------------------------------------------------------------------------
