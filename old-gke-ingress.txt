@@ -14,7 +14,7 @@ Way to improve
 1) ExternalDNS (when wildcard rule is not used) - it is a controller that configures dns 
 deployment + service + ingress with host -> ingress controller -> shared gcp load balancer
                   \
-                    \_ _ _ _ _ _ _ _ _ _ExternalDNS controller ->reads ingress host, lb ip creates DNS record (not needed for wildcard rules)
+                    \_ _ _ _ _ _ _ _ _> ExternalDNS controller ->reads ingress host, lb ip creates DNS record (not needed for wildcard rules)
 
 2) wildcard DNS 
 i) create it once i.e *.dev.company.com  --->  34.102.55.12 (Shared Load Balancer Public IP)
