@@ -1,3 +1,5 @@
+https://docs.cloud.google.com/kubernetes-engine/docs/concepts/ingress
+
 The issue with this!!
 * Developers should be able to install and uninstall applications using Helm.
 * Developers should not need Google Cloud permissions to create or modify Load Balancers or waste time waiting for some operations team to configure.
