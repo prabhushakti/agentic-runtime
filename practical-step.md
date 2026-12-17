@@ -2,7 +2,7 @@
 
 **The scope test:** does it encrypt a connection, hold a certificate or key, or sign or verify something? If yes, it's in.
 
-| Area | In your setup | What migration means |
+| Area | In Our setup | What migration means |
 |---|---|---|
 | Connections coming in | Load balancers, ingress | Hybrid key exchange |
 | Connections inside | Service to service, Kafka, ELK, MongoDB, databases | TLS 1.3 with hybrid; flag anything unencrypted |
@@ -41,7 +41,7 @@ An error for a resource type usually means it isn't installed or enabled, or you
 4. **Put results in one sheet:** system, connection or key, current algorithm, data lifetime, owner, vendor, next action.
 5. **Check every public hostname** for P-256 CA chains, using the script I gave earlier.
 
-**Your first milestone, in about two weeks:** you know what's public, which certificates need replacing and who owns each item. You don't need to resolve every unknown first; list them as rows with an owner.
+**Our first milestone, in about two weeks:** you know what's public, which certificates need replacing and who owns each item. You don't need to resolve every unknown first; list them as rows with an owner.
 
 Run step 3 and paste the output, with hostnames and project names redacted and no key material. I'll help you turn it into the first inventory.
 
@@ -68,7 +68,7 @@ Run step 3 and paste the output, with hostnames and project names redacted and n
 | Network links | VPNs, Interconnect, partner connections | Connect sites and partners | Identify encryption and endpoints; ask for PQC plans | Check |
 | Unknowns | Unlisted tools and services | To be established | Discover, assign an owner, apply the scope test | Check |
 
-For your first pass, take **Edge, Linux hosts and PKI**, since they are manageable and include the certificate deadline. Add the other rows as your inventory finds them.
+For Our first pass, take **Edge, Linux hosts and PKI**, since they are manageable and include the certificate deadline. Add the other rows as Our inventory finds them.
 **Run every area through the same phases.** What differs is the tool, the priority and how long you wait on vendors. Phase 0 (owners and urgent certificate fixes) starts it off.
 
 | Area | Discover | Priority | Pilot and migrate | Done when |
@@ -107,13 +107,13 @@ No single tool builds all of it. You merge several sources into one inventory:
 
 The output is ideally a **CycloneDX 1.6+ file** (JSON or XML). Each entry records the algorithm or certificate and where it's used. Add owner, data lifetime, priority and status, in the file or in a linked sheet.
 
-**To start:** you don't need a full automated CBOM in week one. The `kubectl` and `gcloud` checks plus a spreadsheet give you a first inventory. Then add image scans, and automate them in your DevSecOps pipeline so the CBOM stays current.
+**To start:** you don't need a full automated CBOM in week one. The `kubectl` and `gcloud` checks plus a spreadsheet give you a first inventory. Then add image scans, and automate them in Our DevSecOps pipeline so the CBOM stays current.
 
-In your sonarqube case, confirm you actually run it and which version before counting on the plugin.
+In Our sonarqube case, confirm you actually run it and which version before counting on the plugin.
 
 I'll check the current state of the tools before listing them.
 
-There's no complete list of tools, and no single open-source tool covers everything. This combination covers your stack.
+There's no complete list of tools, and no single open-source tool covers everything. This combination covers Our stack.
 
 ## Tools by layer
 
@@ -130,7 +130,7 @@ There's no complete list of tools, and no single open-source tool covers everyth
 ## Google Cloud commands
 
 ```bash
-ORG=your-org-id
+ORG=Our-org-id
 gcloud asset search-all-resources --scope=organizations/$ORG \
   --asset-types="cloudkms.googleapis.com/CryptoKey,compute.googleapis.com/SslCertificate,compute.googleapis.com/SslPolicy,certificatemanager.googleapis.com/Certificate,privateca.googleapis.com/CertificateAuthority,secretmanager.googleapis.com/Secret,compute.googleapis.com/VpnTunnel,sqladmin.googleapis.com/Instance" \
   --format="csv(assetType,name,project,location)" > gcp-crypto-assets.csv
@@ -164,7 +164,7 @@ The Secret loop shows only the first certificate in each chain, so check full ch
 ## Cautions
 
 - **Scanner versions matter.** In one [published lab test](https://github.com/itornaza/pqc-lab), testssl.sh 3.2.5 saw X25519MLKEM768 but sslyze 6.3.1 did not.
-- **Protect the output.** CBOMs and scan results map your weak points, and some scanners also detect secrets.
+- **Protect the output.** CBOMs and scan results map Our weak points, and some scanners also detect secrets.
 - **Vet small GitHub projects** before running them near production.
 - **Manual checks remain** for data lifetime, ownership, unlisted systems and vendor plans.
 
@@ -175,14 +175,28 @@ Convert gcloud, kubectl and manual results into the same columns.
 Add owner, data lifetime, tier and status, which scanners won't know.
 Remove duplicates, then load the table into the dashboard.
 
-Yes—your 11-field schema is an ideal master governance record, though individual scanners should not be forced to output all 11 fields directly. Instead, individual scanners emit raw technical telemetry (ideally in CycloneDX v1.6/1.7 JSON where supported), which you then merge and enrich with organizational context (CMDB links, data lifetime, priority tier, owner, and migration status).
+# Important schema for an ideal master governance record, though individual scanners should not be forced to output all 11 fields directly.
+- Asset identifier: a unique reference, linked to the CMDB record
+- System name and CMDB reference
+- Cryptographic function: key exchange, signing, encryption at rest, MAC, or hashing
+- Current algorithm and key size: for example, RSA-2048 signing, ECDH P-256 key exchange
+- Protocol context: TLS 1.3 cipher suite, X.509 certificate, IKEv2 SA, or equivalent
+- Data classification: confidentiality lifetime category
+- Migration priority tier: Phase 1, 2, or 3
+- Assigned owner: team name and lead contact
+- Target algorithm post-migration
+- Migration status
+- Last verified date
+
+# Limitaton of tools i.e wiz
+Instead, individual scanners emit raw technical telemetry (ideally in CycloneDX v1.6/1.7 JSON where supported), which you then merge and enrich with organizational context (CMDB links, data lifetime, priority tier, owner, and migration status).
 Wiz can automate roughly 70–80% of this inventory, particularly the technical discovery and continuous verification, but it has specific structural and governance limitations that require a CMDB or tracking layer alongside it.
 
-1. How Your 11 Fields Split Between Scanners and Governance
+1. How Our 11 Fields Split Between Scanners and Governance
 
-The CycloneDX CBOM Specification natively captures technical cryptographic facts, while business and program-tracking fields live as custom properties (properties[]) in CycloneDX or as columns in your master CMDB/spreadsheet:
+The CycloneDX CBOM Specification natively captures technical cryptographic facts, while business and program-tracking fields live as custom properties (properties[]) in CycloneDX or as columns in Our master CMDB/spreadsheet:
 
-Your Required Field	Captured by Scanners?	How It Is Populated
+Our Required Field	Captured by Scanners?	How It Is Populated
 1. Cryptographic function
 	Yes (Native)	CycloneDX cryptoFunctions (e.g., key-exchange, sign, encrypt, digest).
 2. Current algorithm & key size
@@ -192,7 +206,7 @@ Your Required Field	Captured by Scanners?	How It Is Populated
 4. Last verified date
 	Yes (Native)	CycloneDX metadata.timestamp or Wiz last-scanned timestamp.
 5. Asset identifier & CMDB ref
-	Partial	Scanners output cloud IDs/PURLs; you map these to your CMDB CI ID.
+	Partial	Scanners output cloud IDs/PURLs; you map these to Our CMDB CI ID.
 6. System name
 	Partial	Derived from GKE namespace/labels, GCP project, or Artifactory repo name.
 7. Data classification / lifetime
@@ -204,13 +218,13 @@ Your Required Field	Captured by Scanners?	How It Is Populated
 10. Target algorithm
 	Partial	Mapped via policy rules (e.g., RSA-2048 \(\rightarrow \) ML-DSA-65; ECDH \(\rightarrow \) ML-KEM-768).
 11. Migration status
-	No (Tracked)	Tracked in your governance sheet/Jira/Wiz Issues (Not Started, Pilot, Verified).
+	No (Tracked)	Tracked in Our governance sheet/Jira/Wiz Issues (Not Started, Pilot, Verified).
 
-Note on individual tools: Tools like cbomkit-theia and sonar-cryptography natively output CycloneDX JSON. Tools like gcloud, kubectl, testssl.sh, and ssh-audit output plain text or custom JSON, so you convert their outputs into your unified CSV/CycloneDX table during the merge step rather than rewriting the tools.
+Note on individual tools: Tools like cbomkit-theia and sonar-cryptography natively output CycloneDX JSON. Tools like gcloud, kubectl, testssl.sh, and ssh-audit output plain text or custom JSON, so you convert their outputs into Our unified CSV/CycloneDX table during the merge step rather than rewriting the tools.
 
 2. What Wiz Can Do Natively vs. Its Limitations
 
-The Wiz for PQC Readiness Framework surfaces a live cryptographic inventory in the Wiz Security Graph, mapping directly to several of your columns:
+The Wiz for PQC Readiness Framework surfaces a live cryptographic inventory in the Wiz Security Graph, mapping directly to several of Our columns:
 
 What Wiz Handles Well
 
@@ -221,14 +235,14 @@ What Wiz Handles Well
 Key Wiz Limitations to Plan Around
 
 • No Native 11-Column CBOM Governance Export. Wiz generates CycloneDX SBOMs natively, while its PQC inventory lives inside the Wiz Security Graph / Cryptographic Readiness Board (exportable via CSV or GraphQL API) rather than a turnkey, CMDB-linked 11-column CycloneDX CBOM file.
-• No Automated Mosca Data-Lifetime Scoring. Wiz knows if an asset is internet-facing or holds PII (with DSPM), but it cannot automatically calculate your organization's specific confidentiality lifetime (e.g., 7-year financial retention vs. 25-year medical/IP secrecy) without custom tags.
-• SaaS & Third-Party Blind Spots. Wiz cannot inspect the internal TLS/crypto posture of external SaaS platforms (MongoDB Atlas, JFrog Artifactory SaaS, Dynatrace, ThousandEyes) beyond testing their public TLS handshakes. You still need vendor questionnaires and manual rows in your master inventory.
-• Migration Workflow State. Wiz tracks issues as Open or Resolved, so multi-stage migration statuses (e.g., Vendor Pending, Non-Prod Pilot, Hybrid Enabled, Classical Retired) are better tracked in Jira, ServiceNow CMDB, or your master inventory sheet.
+• No Automated Mosca Data-Lifetime Scoring. Wiz knows if an asset is internet-facing or holds PII (with DSPM), but it cannot automatically calculate Our organization's specific confidentiality lifetime (e.g., 7-year financial retention vs. 25-year medical/IP secrecy) without custom tags.
+• SaaS & Third-Party Blind Spots. Wiz cannot inspect the internal TLS/crypto posture of external SaaS platforms (MongoDB Atlas, JFrog Artifactory SaaS, Dynatrace, ThousandEyes) beyond testing their public TLS handshakes. You still need vendor questionnaires and manual rows in Our master inventory.
+• Migration Workflow State. Wiz tracks issues as Open or Resolved, so multi-stage migration statuses (e.g., Vendor Pending, Non-Prod Pilot, Hybrid Enabled, Classical Retired) are better tracked in Jira, ServiceNow CMDB, or Our master inventory sheet.
 
 Practical Recommendation
 
-Let Wiz (plus cbomkit-theia / gcloud / kubectl) act as your automated technical sensor feed, and use a central master table (or CMDB custom table) with your exact 11 columns as your program system of record. Sync the technical columns automatically via Wiz API/CSV exports and CycloneDX merges, while managing CMDB IDs, data lifetimes, and migration statuses in the master table.
+Let Wiz (plus cbomkit-theia / gcloud / kubectl) act as Our automated technical sensor feed, and use a central master table (or CMDB custom table) with Our exact 11 columns as Our program system of record. Sync the technical columns automatically via Wiz API/CSV exports and CycloneDX merges, while managing CMDB IDs, data lifetimes, and migration statuses in the master table.
 If you'd like help setting up the master inventory structure, let me know:
-• Whether you want a CSV/Markdown template pre-formatted with your exact 11 columns and sample rows for GKE, Ubuntu jump hosts, and Artifactory
-• Whether you want a Wiz GraphQL query example to pull cryptographic assets, tags, and last-verified dates directly into your sheet
+• Whether you want a CSV/Markdown template pre-formatted with Our exact 11 columns and sample rows for GKE, Ubuntu jump hosts, and Artifactory
+• Whether you want a Wiz GraphQL query example to pull cryptographic assets, tags, and last-verified dates directly into Our sheet
 
