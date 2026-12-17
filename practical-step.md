@@ -174,3 +174,61 @@ Keep each scanner's CycloneDX file as evidence.
 Convert gcloud, kubectl and manual results into the same columns.
 Add owner, data lifetime, tier and status, which scanners won't know.
 Remove duplicates, then load the table into the dashboard.
+
+Yes—your 11-field schema is an ideal master governance record, though individual scanners should not be forced to output all 11 fields directly. Instead, individual scanners emit raw technical telemetry (ideally in CycloneDX v1.6/1.7 JSON where supported), which you then merge and enrich with organizational context (CMDB links, data lifetime, priority tier, owner, and migration status).
+Wiz can automate roughly 70–80% of this inventory, particularly the technical discovery and continuous verification, but it has specific structural and governance limitations that require a CMDB or tracking layer alongside it.
+
+1. How Your 11 Fields Split Between Scanners and Governance
+
+The CycloneDX CBOM Specification natively captures technical cryptographic facts, while business and program-tracking fields live as custom properties (properties[]) in CycloneDX or as columns in your master CMDB/spreadsheet:
+
+Your Required Field	Captured by Scanners?	How It Is Populated
+1. Cryptographic function
+	Yes (Native)	CycloneDX cryptoFunctions (e.g., key-exchange, sign, encrypt, digest).
+2. Current algorithm & key size
+	Yes (Native)	CycloneDX algorithmProperties + parameterSetIdentifier (e.g., RSA-2048, ECDH P-256).
+3. Protocol context
+	Yes (Native)	CycloneDX protocolProperties / certificateProperties (e.g., TLS 1.3, X.509).
+4. Last verified date
+	Yes (Native)	CycloneDX metadata.timestamp or Wiz last-scanned timestamp.
+5. Asset identifier & CMDB ref
+	Partial	Scanners output cloud IDs/PURLs; you map these to your CMDB CI ID.
+6. System name
+	Partial	Derived from GKE namespace/labels, GCP project, or Artifactory repo name.
+7. Data classification / lifetime
+	No (Enriched)	Added via Wiz DSPM tags, CMDB metadata, or manual team input.
+8. Migration priority tier
+	No (Enriched)	Calculated from data lifetime + exposure (Mosca inequality: Phase 1, 2, or 3).
+9. Assigned owner
+	Partial	Pulled from GCP tags, GKE labels, GitHub CODEOWNERS, or CMDB.
+10. Target algorithm
+	Partial	Mapped via policy rules (e.g., RSA-2048 \(\rightarrow \) ML-DSA-65; ECDH \(\rightarrow \) ML-KEM-768).
+11. Migration status
+	No (Tracked)	Tracked in your governance sheet/Jira/Wiz Issues (Not Started, Pilot, Verified).
+
+Note on individual tools: Tools like cbomkit-theia and sonar-cryptography natively output CycloneDX JSON. Tools like gcloud, kubectl, testssl.sh, and ssh-audit output plain text or custom JSON, so you convert their outputs into your unified CSV/CycloneDX table during the merge step rather than rewriting the tools.
+
+2. What Wiz Can Do Natively vs. Its Limitations
+
+The Wiz for PQC Readiness Framework surfaces a live cryptographic inventory in the Wiz Security Graph, mapping directly to several of your columns:
+
+What Wiz Handles Well
+
+• Technical Discovery & Verification. Automatically populates cryptographic function, algorithm, key size, protocol context (GCE Ingress TLS, Ubuntu SSH, container certs), and last verified date continuously.
+• Three-Phase Priority Mapping. Wiz groups findings into Urgent (broken classical crypto), Immediate (HNDL key exchange risk), and Long-Term (PKI/signatures), and includes a Technology Intel Center showing target PQC versions per technology.
+• Context Enrichment. If you use Wiz DSPM and cloud resource tags (owner, cmdb-id, data-classification), Wiz correlates cryptographic assets with sensitive data stores and team owners automatically.
+
+Key Wiz Limitations to Plan Around
+
+• No Native 11-Column CBOM Governance Export. Wiz generates CycloneDX SBOMs natively, while its PQC inventory lives inside the Wiz Security Graph / Cryptographic Readiness Board (exportable via CSV or GraphQL API) rather than a turnkey, CMDB-linked 11-column CycloneDX CBOM file.
+• No Automated Mosca Data-Lifetime Scoring. Wiz knows if an asset is internet-facing or holds PII (with DSPM), but it cannot automatically calculate your organization's specific confidentiality lifetime (e.g., 7-year financial retention vs. 25-year medical/IP secrecy) without custom tags.
+• SaaS & Third-Party Blind Spots. Wiz cannot inspect the internal TLS/crypto posture of external SaaS platforms (MongoDB Atlas, JFrog Artifactory SaaS, Dynatrace, ThousandEyes) beyond testing their public TLS handshakes. You still need vendor questionnaires and manual rows in your master inventory.
+• Migration Workflow State. Wiz tracks issues as Open or Resolved, so multi-stage migration statuses (e.g., Vendor Pending, Non-Prod Pilot, Hybrid Enabled, Classical Retired) are better tracked in Jira, ServiceNow CMDB, or your master inventory sheet.
+
+Practical Recommendation
+
+Let Wiz (plus cbomkit-theia / gcloud / kubectl) act as your automated technical sensor feed, and use a central master table (or CMDB custom table) with your exact 11 columns as your program system of record. Sync the technical columns automatically via Wiz API/CSV exports and CycloneDX merges, while managing CMDB IDs, data lifetimes, and migration statuses in the master table.
+If you'd like help setting up the master inventory structure, let me know:
+• Whether you want a CSV/Markdown template pre-formatted with your exact 11 columns and sample rows for GKE, Ubuntu jump hosts, and Artifactory
+• Whether you want a Wiz GraphQL query example to pull cryptographic assets, tags, and last-verified dates directly into your sheet
+
