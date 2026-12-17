@@ -1,0 +1,79 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-17T00:00:00Z",
+    "properties": [{ "name": "org:note", "value": "EXAMPLE VALUES, not scan results" }]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "github/ssh-kex",
+      "name": "sntrup761x25519-sha512",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": { "primitive": "combiner", "cryptoFunctions": ["keygen"] }
+      },
+      "properties": [
+        { "name": "org:system", "value": "GitHub SSH" },
+        { "name": "org:owner", "value": "devsecops-team" },
+        { "name": "org:tier", "value": "1" },
+        { "name": "org:target", "value": "Keep hybrid; confirm all clients use it" },
+        { "name": "org:status", "value": "verify" },
+        { "name": "org:lastVerified", "value": "2026-12-17" }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "kyverno/webhook-ca",
+      "name": "Kyverno webhook CA (RSA-2048)",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": { "subjectName": "CN=example-kyverno-ca", "certificateFormat": "X.509" }
+      },
+      "properties": [
+        { "name": "org:system", "value": "GKE / Kyverno" },
+        { "name": "org:owner", "value": "platform-team" },
+        { "name": "org:tier", "value": "2" },
+        { "name": "org:target", "value": "PQC signature when Kubernetes and Kyverno support it" },
+        { "name": "org:status", "value": "waiting-on-support" },
+        { "name": "org:lastVerified", "value": "2026-12-17" }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "lb/public-tls",
+      "name": "TLS 1.3 on public load balancer",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": { "type": "tls", "version": "1.3" }
+      },
+      "properties": [
+        { "name": "org:system", "value": "GKE Ingress" },
+        { "name": "org:keyExchange", "value": "X25519MLKEM768" },
+        { "name": "org:owner", "value": "network-team" },
+        { "name": "org:tier", "value": "1" },
+        { "name": "org:status", "value": "verify" },
+        { "name": "org:lastVerified", "value": "2026-12-17" }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "lb/public-cert",
+      "name": "app.example.com certificate",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": { "subjectName": "CN=app.example.com", "certificateFormat": "X.509" }
+      },
+      "properties": [
+        { "name": "org:system", "value": "GKE Ingress" },
+        { "name": "org:chainHasP256CA", "value": "unknown" },
+        { "name": "org:owner", "value": "network-team" },
+        { "name": "org:tier", "value": "urgent-check" },
+        { "name": "org:status", "value": "verify" },
+        { "name": "org:lastVerified", "value": "2026-12-17" }
+      ]
+    }
+  ]
+}
