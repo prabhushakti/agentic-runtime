@@ -1,4 +1,3 @@
-PQC migration means replacing the places where you rely on RSA, Diffie-Hellman or elliptic curves. You aren't migrating workloads or rewriting apps wholesale. You're changing how connections are set up, how identities are proven and how things are signed.
 **PQC migration then is about replacing the places where you rely on RSA, Diffie-Hellman or elliptic curves.** You aren't migrating workloads or rewriting apps wholesale. You're changing how connections are set up, how identities are proven and how things are signed.
 
 **The scope test:** does it encrypt a connection, hold a certificate or key, or sign or verify something? If yes, it's in.
