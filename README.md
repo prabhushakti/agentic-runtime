@@ -1,4 +1,5 @@
 ![Sample React Backstage PQC Dashboard](prabhuIDP.jpg)
+```text
 +----------------------------------+      +----------------------------------+
 |           GITHUB SAAS            |      |         ARTIFACTORY SAAS         |
 | - Backstage & App Source Code    |      | - Backstage Container Images     |
@@ -57,4 +58,3 @@
 |  +----------------------------------------------------------------------+  |
 +----------------------------------------------------------------------------+
 
-# in mermaid
