@@ -1,3 +1,36 @@
+flowchart LR
+    subgraph SOURCES["1. Multi-Source Scanners (via GitHub Actions & Jump Host)"]
+        S1["Code Scanners<br/>(Semgrep, SonarQube, CodeQL)"]
+        S2["Container & Image Scans<br/>(Syft, Trivy on Artifactory)"]
+        S3["GKE & TLS Runtime Scans<br/>(gcloud, testssl.sh, Cert-Manager)"]
+    end
+
+    subgraph INGEST["2. CBOM Ingestor & Normalizer (FastAPI / Go)"]
+        NORM["Schema Mapper<br/>(Convert to CycloneDX 1.6 CBOM)"]
+        DEDUP["Asset & Algorithm<br/>Deduplicator"]
+        SCORE["PQC Policy Evaluator<br/>(Match vs. NIST / Enterprise Rules)"]
+    end
+
+    subgraph DB["3. Homegrown PostgreSQL DB"]
+        RAW[("cbom_snapshots<br/>(Full JSONB Audit Trail)")]
+        FIND[("crypto_findings<br/>(Indexed Relational Table)")]
+        POL[("pqc_algorithm_policy<br/>(Readiness Scores & Rules)")]
+    end
+
+    subgraph UI["4. Consumption Layer"]
+        BS["Backstage Wiz-Style<br/>PQC Dashboard"]
+        AI["Runkora + TPU LLM<br/>(Remediation & Q&A)"]
+    end
+
+    S1 & S2 & S3 -- "POST /api/v1/cbom/ingest" --> NORM
+    NORM --> DEDUP
+    DEDUP --> RAW
+    DEDUP --> SCORE
+    POL -. "Lookup Algorithm Rules" .-> SCORE
+    SCORE --> FIND
+    FIND --> BS
+    FIND & RAW --> AI
+
 flowchart TB
     %% External SaaS Layer
     subgraph SAAS["External SaaS Plane"]
