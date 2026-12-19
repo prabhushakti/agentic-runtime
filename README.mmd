@@ -1,90 +1,92 @@
-flowchart LR
-    subgraph SOURCES["1. Multi-Source Scanners (via GitHub Actions & Jump Host)"]
-        S1["Code Scanners<br/>(Semgrep, SonarQube, CodeQL)"]
-        S2["Container & Image Scans<br/>(Syft, Trivy on Artifactory)"]
-        S3["GKE & TLS Runtime Scans<br/>(gcloud, testssl.sh, Cert-Manager)"]
-    end
-
-    subgraph INGEST["2. CBOM Ingestor & Normalizer (FastAPI / Go)"]
-        NORM["Schema Mapper<br/>(Convert to CycloneDX 1.6 CBOM)"]
-        DEDUP["Asset & Algorithm<br/>Deduplicator"]
-        SCORE["PQC Policy Evaluator<br/>(Match vs. NIST / Enterprise Rules)"]
-    end
-
-    subgraph DB["3. Homegrown PostgreSQL DB"]
-        RAW[("cbom_snapshots<br/>(Full JSONB Audit Trail)")]
-        FIND[("crypto_findings<br/>(Indexed Relational Table)")]
-        POL[("pqc_algorithm_policy<br/>(Readiness Scores & Rules)")]
-    end
-
-    subgraph UI["4. Consumption Layer"]
-        BS["Backstage Wiz-Style<br/>PQC Dashboard"]
-        AI["Runkora + TPU LLM<br/>(Remediation & Q&A)"]
-    end
-
-    S1 & S2 & S3 -- "POST /api/v1/cbom/ingest" --> NORM
-    NORM --> DEDUP
-    DEDUP --> RAW
-    DEDUP --> SCORE
-    POL -. "Lookup Algorithm Rules" .-> SCORE
-    SCORE --> FIND
-    FIND --> BS
-    FIND & RAW --> AI
-
 flowchart TB
-    %% External SaaS Layer
-    subgraph SAAS["External SaaS Plane"]
-        GH["GitHub SaaS<br/>(Code, Docs .md, GitHub Actions)"]
-        ART["Artifactory SaaS<br/>(Container Images & Artifacts)"]
+    %% ==================== TOP HALF: INFRASTRUCTURE & DEPLOYMENT ====================
+    subgraph INFRA["PART 1: Infrastructure, CI/CD & Private GKE Topology"]
+        direction TB
+
+        subgraph SAAS["External SaaS Plane"]
+            GH["GitHub SaaS<br/>(Code, Docs .md, GitHub Actions)"]
+            ART["Artifactory SaaS<br/>(Container Images & Artifacts)"]
+        end
+
+        subgraph GCP["GCP Private VPC (Zero Public LLM Egress)"]
+            subgraph JUMP["GCP Jump Host (IAP Tunnel / IAM SA)"]
+                BUILD["Local Backstage Build &<br/>Helm/Kubectl Deployer"]
+                SCAN["Central Scanner Engine<br/>(gcloud, GKE, OS, TLS/Cert Scans)"]
+            end
+
+            subgraph GKE_CPU["GKE General Node Pool (CPU)"]
+                BS["Backstage Core<br/>(Catalog + PQC Readiness UI)"]
+                TD["TechDocs Engine<br/>(Pulls & Renders .md Files)"]
+                CBOM_API["CBOM Ingestion API &<br/>PostgreSQL / Inventory DB"]
+                RAG_IDX["Markdown & CBOM Indexer<br/>(Vector + BM25 Hybrid Store)"]
+            end
+
+            subgraph GKE_TPU["GKE Dedicated TPU Node Pool (v5e / v6e)"]
+                GW["AI Gateway & Guardrails<br/>(Auth, PII/Secret Scrub, Audit)"]
+                CP["Agent Control Plane<br/>(Runkora / Autonomous Agents)"]
+                LLM["Self-Hosted LLM Runtime<br/>(vLLM / JetStream on TPU)"]
+                MON["AI Observability<br/>(Prometheus / Grafana / Traces)"]
+            end
+        end
+
+        GH -- "1. Clone Source & Config" --> BUILD
+        BUILD -- "2. Push Backstage Image" --> ART
+        BUILD -- "3. Deploy Manifests (Private Endpoint)" --> BS
+
+        GH -- "4. GitHub Actions (Self-Hosted Runner)" --> SCAN
+        ART -- "Artifact SBOM/Crypto Scan" --> SCAN
+        SCAN -- "5. Execute gcloud & Env Discovery" --> CBOM_API
+        CBOM_API --> BS
+
+        GH -- "6. Sync Architecture .md Files" --> TD
+        TD --> RAG_IDX
+        CBOM_API --> RAG_IDX
+
+        BS -- "7. Risk Analysis & Bot Queries" --> GW
+        GW --> CP
+        CP -- "8. Query Inventory / Trigger Scans" --> CBOM_API
+        CP -- "9. Retrieve Docs & CBOM Context" --> RAG_IDX
+        CP <-- "10. Private Inference" --> LLM
+        GW -. "Metrics & Guardrail Logs" .-> MON
+        LLM -. "TPU Telemetry" .-> MON
     end
 
-    %% GCP Private VPC Boundary
-    subgraph GCP["GCP Private VPC (Zero Public LLM Egress)"]
-        
-        %% Jump Host / Bastion
-        subgraph JUMP["GCP Jump Host (IAP Tunnel / IAM Service Account)"]
-            BUILD["Local Backstage Build &<br/>Helm/Kubectl Deployer"]
-            SCAN["Central Scanner Engine<br/>(gcloud, GKE, OS, TLS/Cert Scans)"]
+    %% ==================== BOTTOM HALF: CBOM INGESTION & PQC SCORING ====================
+    subgraph PIPELINE["PART 2: CBOM Ingestion, Normalization & PQC Readiness Scoring"]
+        direction LR
+
+        subgraph SOURCES["Multi-Source Scanners"]
+            S1["Code Scanners<br/>(Semgrep, SonarQube, CodeQL)"]
+            S2["Container & Image Scans<br/>(Syft, Trivy on Artifactory)"]
+            S3["GKE & TLS Runtime Scans<br/>(gcloud, testssl.sh, Cert-Manager)"]
         end
 
-        %% GKE General Node Pool
-        subgraph GKE_CPU["GKE General Node Pool (CPU)"]
-            BS["Backstage Core<br/>(Catalog + PQC Readiness UI)"]
-            TD["TechDocs Engine<br/>(Pulls & Renders .md Files)"]
-            CBOM_API["CBOM Ingestion API &<br/>PostgreSQL / Inventory DB"]
-            RAG_IDX["Markdown & CBOM Indexer<br/>(Vector + BM25 Hybrid Store)"]
+        subgraph INGEST["CBOM Ingestor & Normalizer (FastAPI / Go)"]
+            NORM["Schema Mapper<br/>(Convert to CycloneDX 1.6 CBOM)"]
+            DEDUP["Asset & Algorithm<br/>Deduplicator"]
+            SCORE["PQC Policy Evaluator<br/>(Match vs. NIST / Enterprise Rules)"]
         end
 
-        %% GKE Dedicated TPU Node Pool
-        subgraph GKE_TPU["GKE Dedicated TPU Node Pool (v5e / v6e)"]
-            GW["AI Gateway & Guardrails<br/>(Auth, PII/Secret Scrub, Audit)"]
-            CP["Agent Control Plane<br/>(Runkora / Autonomous Agents)"]
-            LLM["Self-Hosted LLM Runtime<br/>(vLLM / JetStream on TPU)"]
-            MON["AI Observability<br/>(Prometheus / Grafana / Traces)"]
+        subgraph DB["Homegrown PostgreSQL DB"]
+            RAW[("cbom_snapshots<br/>(Full JSONB Audit Trail)")]
+            FIND[("crypto_findings<br/>(Indexed Relational Table)")]
+            POL[("pqc_algorithm_policy<br/>(Readiness Scores & Rules)")]
         end
+
+        subgraph UI["Consumption Layer"]
+            BS_UI["Backstage Wiz-Style<br/>PQC Dashboard"]
+            AI_UI["Runkora + TPU LLM<br/>(Remediation & Q&A)"]
+        end
+
+        S1 & S2 & S3 -- "POST /api/v1/cbom/ingest" --> NORM
+        NORM --> DEDUP
+        DEDUP --> RAW
+        DEDUP --> SCORE
+        POL -. "Lookup Algorithm Rules" .-> SCORE
+        SCORE --> FIND
+        FIND --> BS_UI
+        FIND & RAW --> AI_UI
     end
 
-    %% Build & Deploy Flows
-    GH -- "1. Clone Source & Config" --> BUILD
-    BUILD -- "2. Push Backstage Image" --> ART
-    BUILD -- "3. Deploy Manifests (Private Endpoint)" --> BS
-
-    %% Discovery & CBOM Flows
-    GH -- "4. GitHub Actions (Self-Hosted Runner / OIDC)" --> SCAN
-    ART -- "Artifact SBOM/Crypto Scan" --> SCAN
-    SCAN -- "5. Execute gcloud & Env Crypto Discovery" --> CBOM_API
-    CBOM_API --> BS
-
-    %% TechDocs & RAG Flows
-    GH -- "6. Sync Architecture .md Files" --> TD
-    TD --> RAG_IDX
-    CBOM_API --> RAG_IDX
-
-    %% Private AI & Agent Flows
-    BS -- "7. Risk Analysis & Bot Queries (Internal VPC)" --> GW
-    GW --> CP
-    CP -- "8. Query Inventory / Trigger Scans" --> CBOM_API
-    CP -- "9. Retrieve Docs & CBOM Context" --> RAG_IDX
-    CP <-- "10. Private Inference" --> LLM
-    GW -. "Metrics & Guardrail Logs" .-> MON
-    LLM -. "TPU Telemetry" .-> MON
+    %% Bridge Link Between Both Halves
+    CBOM_API ===|"Internal Data Pipeline Detail"| INGEST
