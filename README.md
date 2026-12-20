@@ -113,3 +113,72 @@
 +---------------------------------------------------------------------------------------------------+
 
 
+
+######################################### CONCEPUTUAL CRYPTO AGILITY  #############################################
+====================================================================================================
+                     CRYPTO-AGILE LANGGRAPH AI AGENT ARCHITECTURE & FLOW
+====================================================================================================
+
+  [ USER ]
+     │  "Check balance, PAN: ABCDE1234F"
+     ▼
++--------------------------------------------------------------------------------------------------+
+| 1. RUNTIME INJECTION BOUNDARY                                                                    |
+|    RunnableConfig = { thread_id, crypto_manager, encrypted_api_token: "v1-aes256:..." }          |
++--------------------------------------------------------------------------------------------------+
+     │                                              │
+     ▼                                              │ (Injected via config, never in AgentState)
++----------------------------------------------+    │
+| 2. LANGGRAPH RUNTIME (Crypto-Agnostic)       |    │
+|                                              |    │
+|  [PII Guard Node]                            |    │
+|   ├─ Detects PAN "ABCDE1234F"                |    │
+|   ├─ Calls protect_pii() ────────────────────┼────┼───┐
+|   └─ Replaces with "[ENCRYPTED_PAN_REF]"     |    │   │
+|          │                                   |    │   │
+|          ▼ (Sanitized Prompt: Zero Raw PII)  |    │   │
+|  [Agent Node (LLM)] <────────────────────────┼────┼───┼──> [External LLM API]
+|   │      ▲                                   |    │   │     (Sees only redacted text)
+|   │      │ (Tool Result)                     |    │   │
+|   ▼      │                                   |    │   │
+|  [ToolNode: fetch_balance()] <───────────────┼────┘   │
+|   ├─ Calls reveal_pii(encrypted_api_token) ──┼────────┤
+|   └─ Uses raw token in volatile memory ──────┼────────┼──> [External Enterprise API]
+|          │                                   |        │
+|          ▼ (Turn Complete: Save State)       |        │
+|  [Checkpointer Interface] ───────────────────┼────────┤
++----------------------------------------------+        │
+                                                        ▼
++--------------------------------------------------------------------------------------------------+
+| 3. CRYPTO-AGILITY ABSTRACTION LAYER (Decoupled from Graph & Tools)                               |
+|                                                                                                  |
+|   +------------------------------------------------------------------------------------------+   |
+|   |  CryptoAgileSerializer (wraps AgentState JSON)   &   CryptoManager (protect / reveal)    |   |
+|   +------------------------------------------------------------------------------------------+   |
+|                    │                                                        │                    |
+|        [ READ / DECRYPT PATH ]                                  [ WRITE / ENCRYPT PATH ]         |
+|   Inspects Envelope Prefix ("v1:..." vs "v2:...")        Always Uses Active Policy ("v2-pqc")    |
+|          │                                                                  │                    |
+|          ├─── Prefix == "v1-aes256" ────> [ LegacyAESProvider (v1) ]        │                    |
+|          │                                        │                         ▼                    |
+|          └─── Prefix == "v2-pqc-hybrid" ─> [ ModernPQCProvider (v2) ] <─────┘                    |
+|                                                   │                                              |
++---------------------------------------------------┼----------------------------------------------+
+                                                    │
+                    ┌───────────────────────────────┴───────────────────────────────┐
+                    ▼                                                               ▼
++---------------------------------------+                       +----------------------------------+
+| 4A. PERSISTENCE (Lazy Migration)      |                       | 4B. EXTERNAL KEY INFRASTRUCTURE  |
+|                                       |                       |                                  |
+|  [Postgres / Redis Checkpointer DB]   |                       |  [AWS KMS / HashiCorp Vault /     |
+|   - Old rows: "v1-aes256:<cipher>"    |                       |   Google Tink Keysets]           |
+|   - New rows: "v2-pqc-hybrid:<cipher>"|                       |   (Root keys never enter app)    |
++---------------------------------------+                       +----------------------------------+
+
+====================================================================================================
+KEY INVARIANTS:
+  1. Zero Key Exposure : LLM & graph nodes never see raw keys, algorithms, or unencrypted PII.
+  2. Lazy Migration    : Resuming a "v1" thread decrypts with v1 and re-saves automatically as "v2".
+  3. Hot-Swappable     : Upgrading algorithms requires only a config change to `active_provider_id`.
+====================================================================================================
+
