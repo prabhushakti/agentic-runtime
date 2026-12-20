@@ -1,0 +1,17 @@
+flowchart LR
+    Start([Load Agent Checkpoint<br/>from Database]) --> Parse["Read Envelope Prefix<br/>e.g. 'v1-aes256:...' or 'v2-pqc-hybrid:...'"]
+    Parse --> CheckVer{"Which algorithm<br/>created this state?"}
+    
+    CheckVer -->|"Prefix == v1-aes256"| DecV1["Decrypt with LegacyAESProvider"]
+    CheckVer -->|"Prefix == v2-pqc-hybrid"| DecV2["Decrypt with ModernPQCProvider"]
+    
+    DecV1 --> RunAgent["LangGraph Runs Agent Turn<br/>(Nodes operate on plaintext state)"]
+    DecV2 --> RunAgent
+    
+    RunAgent --> Save["Save Updated Checkpoint"]
+    Save --> EncActive["Always Encrypt with Active Policy<br/>(v2-pqc-hybrid)"]
+    EncActive --> WriteDB([Write 'v2-pqc-hybrid:...' to DB])
+
+    style DecV1 fill:#fee2e2,stroke:#dc2626
+    style DecV2 fill:#dcfce7,stroke:#16a34a
+    style EncActive fill:#dcfce7,stroke:#16a34a
