@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant LG as LangGraph Runtime
+    participant Guard as PII Guard Node
+    participant CM as CryptoManager (Active: v2)
+    participant LLM as External LLM API
+    participant Tool as ToolNode
+    participant DB as Checkpointer (Postgres)
+
+    User->>LG: "Check balance, PAN: ABCDE1234F"
+    
+    rect rgb(240, 253, 244)
+        Note over Guard,CM: Step A: PII Vaulting Before LLM Inference
+        LG->>Guard: Inspect incoming message
+        Guard->>CM: protect_pii("ABCDE1234F")
+        CM-->>Guard: "v2-pqc-hybrid:SzY3ODlR..."
+        Guard-->>LG: Replace PAN with "[ENCRYPTED_PAN_REF]"
+    end
+
+    LG->>LLM: Send sanitized prompt (Zero raw PII leaves network)
+    LLM-->>LG: Request tool: fetch_balance(cust_id)
+
+    rect rgb(254, 249, 195)
+        Note over Tool,CM: Step B: Just-in-Time Credential Decryption
+        LG->>Tool: Invoke tool with RunnableConfig
+        Tool->>CM: reveal_pii(config.encrypted_api_token)
+        Note right of CM: Inspects prefix (v1 or v2)<br/>and routes to matching provider
+        CM-->>Tool: Raw API Token (in volatile memory only)
+        Tool-->>LG: Return account balance
+    end
+
+    LG->>LLM: Formulate final response
+    LLM-->>LG: "Your balance is ₹1,45,000."
+
+    rect rgb(239, 246, 255)
+        Note over LG,DB: Step C: Versioned Checkpoint Persistence
+        LG->>CM: Serialize & protect full AgentState
+        CM-->>DB: Save envelope ("v2-pqc-hybrid:<ciphertext>")
+    end
+
+    LG-->>User: "Your balance is ₹1,45,000."
