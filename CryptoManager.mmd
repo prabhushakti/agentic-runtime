@@ -1,0 +1,50 @@
+flowchart TB
+    subgraph ClientLayer ["1. Client & Runtime Injection"]
+        User([User Request + PII])
+        Config["RunnableConfig<br/>(thread_id, crypto_manager,<br/>encrypted_api_token)"]
+    end
+
+    subgraph LangGraphCore ["2. LangGraph Agent Runtime (Crypto-Agnostic)"]
+        Guard["PII Guard Node<br/>(Redacts PII -> [REF])"]
+        Agent["Agent Node (LLM)<br/>(Sees only redacted text)"]
+        Tools["ToolNode<br/>(Executes external APIs)"]
+    end
+
+    subgraph CryptoAbstraction ["3. Crypto-Agility Abstraction Layer"]
+        CM["CryptoManager<br/>(protect_pii / reveal_pii)"]
+        Serde["CryptoAgileSerializer<br/>(dumps_typed / loads_typed)"]
+        Registry{"Provider Registry<br/>(Version Router)"}
+        V1["v1-aes256<br/>(Legacy Provider)"]
+        V2["v2-pqc-hybrid<br/>(Active PQC Provider)"]
+    end
+
+    subgraph InfraLayer ["4. External Storage & Key Infrastructure"]
+        DB[("Checkpointer DB<br/>(Postgres / Redis)<br/>Stores: v1:... or v2:...")]
+        KMS[["External KMS / Vault<br/>(AWS KMS / Google Tink)"]]
+        ExtAPI(["External Enterprise API"])
+    end
+
+    User --> Guard
+    Config -.->|Injected at runtime| Guard
+    Config -.->|Injected at runtime| Tools
+
+    Guard -->|Redacted State| Agent
+    Agent <-->|Tool Calls / Results| Tools
+    Agent <-->|Save / Load State| Serde
+
+    Guard -->|Encrypt PII| CM
+    Tools -->|Decrypt Token Just-in-Time| CM
+    Serde -->|Encrypt / Decrypt Snapshot| CM
+
+    CM --> Registry
+    Registry -->|Read Old Data| V1
+    Registry -->|Read & Write New Data| V2
+
+    V1 <--> KMS
+    V2 <--> KMS
+    Serde <--> DB
+    Tools -->|Decrypted Bearer Token| ExtAPI
+
+    style LangGraphCore fill:#f0f7ff,stroke:#3b82f6,stroke-width:2px
+    style CryptoAbstraction fill:#f0fdf4,stroke:#16a34a,stroke-width:2px
+    style InfraLayer fill:#fefce8,stroke:#ca8a04,stroke-width:2px
