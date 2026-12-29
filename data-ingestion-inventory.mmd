@@ -1,0 +1,61 @@
+flowchart TB
+    %% Styling
+    classDef source fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#f8fafc
+    classDef ingest fill:#0f172a,stroke:#818cf8,stroke-width:2px,color:#f8fafc
+    classDef process fill:#1e1b4b,stroke:#a855f7,stroke-width:2px,color:#f8fafc
+    classDef store fill:#064e3b,stroke:#34d399,stroke-width:2px,color:#f8fafc
+    classDef ui fill:#31102f,stroke:#f472b6,stroke-width:2px,color:#f8fafc
+
+    %% 1. DISCOVERY & COLLECTION LAYER
+    subgraph S1 ["1. Discovery & Collection (Scheduled / Event-Driven)"]
+        direction LR
+        JFROG["<b>JFrog SaaS + Xray</b><br/>Container & Code CBOM<br/>(CycloneDX API Export)"]:::source
+        GCP["<b>GCP Cloud Asset Inventory</b><br/>GLB SSL Policies, Cert Manager,<br/>Cloud KMS Keys"]:::source
+        GKE["<b>GKE CronJob / Jump Box</b><br/>kubectl Secrets/Ingresses +<br/>testssl.sh / nmap TLS Probes"]:::source
+        VMS["<b>Compute Engine VMs</b><br/>OSQuery / Syft Filesystem Scan<br/>(.pem, .jks, OpenSSL, SSH)"]:::source
+        MANUAL["<b>Manual & Vendor Inputs</b><br/>Backstage Scaffolder Form /<br/>Vendor CycloneDX Uploads"]:::source
+    end
+
+    %% 2. STAGING & INGESTION LAYER
+    subgraph S2 ["2. Raw Ingestion & Immutable Audit Lake (GCS)"]
+        GCS_RAW[("<b>GCS Raw Landing Zone</b><br/>gs://pqc-cbom-raw/{source}/{date}/<br/>(Object Finalize Event)")]:::ingest
+        PUBSUB(["<b>Cloud Pub/Sub Topic</b><br/>pqc-new-scan-event"]):::ingest
+        GCS_RAW -->|Eventarc Trigger| PUBSUB
+    end
+
+    JFROG & GCP & GKE & VMS & MANUAL -->|Write Raw JSON| GCS_RAW
+
+    %% 3. DATA PROCESSOR LAYER
+    subgraph S3 ["3. Normalization & Enrichment Engine (Cloud Run / Backstage Worker)"]
+        direction TB
+        PARSER["<b>Schema Normalizer</b><br/>Maps raw tool outputs into<br/>Canonical CycloneDX 1.6 CBOM"]:::process
+        ENRICH["<b>Context & Owner Enricher</b><br/>Joins Backstage Catalog Owners +<br/>Exposure (External vs Internal)"]:::process
+        RISK["<b>PQC Risk Scoring Engine</b><br/>Classifies Quantum-Vulnerable,<br/>Hybrid, or Quantum-Safe + SLA"]:::process
+
+        PARSER --> ENRICH --> RISK
+    end
+
+    PUBSUB -->|Push Subscription| PARSER
+
+    %% 4. STORAGE LAYER
+    subgraph S4 ["4. Dual Storage Layer (Audit + Fast Query)"]
+        direction LR
+        GCS_CBOM[("<b>GCS Canonical CBOM Archive</b><br/>gs://pqc-cbom-canonical/<br/>Signed CycloneDX 1.6 JSONs")]:::store
+        PG[("<b>Cloud SQL (PostgreSQL)</b><br/>Normalized Asset Inventory,<br/>History & Risk Scores")]:::store
+    end
+
+    RISK -->|Archive Standard CBOM| GCS_CBOM
+    RISK -->|Idempotent Upsert + Diff| PG
+
+    %% 5. CONSUMPTION & ACTION LAYER
+    subgraph S5 ["5. Visualization, Alerting & Remediation"]
+        direction LR
+        BS_API["<b>Backstage Backend Plugin</b><br/>REST API + RBAC + Caching"]:::ui
+        BS_UI["<b>Backstage Frontend</b><br/>Org-Wide PQC Dashboard &<br/>Entity Security Tabs"]:::ui
+        ALERTS["<b>Alerting & Ticketing</b><br/>Slack / Jira Alerts on New<br/>Critical External RSA/ECDSA"]:::ui
+
+        BS_API --> BS_UI
+    end
+
+    PG --> BS_API
+    PG -->|Webhook on Critical Drift| ALERTS
