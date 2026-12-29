@@ -182,3 +182,83 @@ KEY INVARIANTS:
   3. Hot-Swappable     : Upgrading algorithms requires only a config change to `active_provider_id`.
 ====================================================================================================
 
+========================
+Data Processing
+==========================
++-------------------------------------------------------------------------------------------------------------+
+|                         1. ENTERPRISE DISCOVERY & COLLECTION (FEDERATED SPOKES)                             |
+|                                                                                                             |
+|  [MULTI-CLOUD APIs]          [K8s & MICROSERVICES]        [AI / LLM PLATFORMS]        [HYBRID & LEGACY]     |
+|  +-----------------------+   +-----------------------+    +----------------------+    +------------------+  |
+|  | GCP / AWS / Azure     |   | GKE / EKS / AKS       |    | Model Registries /   |    | On-Prem VMs /    |  |
+|  | Cloud Asset, KMS, ACM,|   | Service Mesh (Istio), |    | Vector DBs / GPU     |    | Bare Metal / HSM |  |
+|  | KeyVault, AppGW, GLB  |   | Cert-Manager, Ingress |    | Inference Gateways   |    | (Agentless SSH / |  |
+|  +-----------+-----------+   +-----------+-----------+    +----------+-----------+    | OSQuery / Nmap)  |  |
+|              |                           |                           |                +--------+---------+  |
+|  [CI/CD & ARTIFACTS]         [EXTERNAL PERIMETER]         [VENDOR & CLIENT DELIVERY]           |            |
+|  +-----------------------+   +-----------------------+    +----------------------------------+ |            |
+|  | JFrog Xray / Syft /   |   | External Attack       |    | Vendor TPRM Portal / CBOM Intake | |            |
+|  | IBM CBOMkit (Source,  |   | Surface Mgmt (EASM) / |    | & Backstage Scaffolder (SaaS,    | |            |
+|  | Containers, Python/Go)|   | testssl.sh Probes     |    | Client Enclaves, Appliances)     | |            |
+|  +-----------+-----------+   +-----------+-----------+    +----------------+-----------------+ |            |
++--------------|---------------------------|---------------------------------|-------------------|------------+
+               |                           |                                 |                   |
+               +---------------------------+----------------+----------------+-------------------+
+                                                            |
+                                                            v  (OAuth / mTLS / Signed Upload)
++-------------------------------------------------------------------------------------------------------------+
+|                               2. CENTRAL INGESTION & GOVERNANCE GATEWAY                                     |
+|                                                                                                             |
+|   +---------------------------------------+      +------------------------------------------------------+   |
+|   | Multi-Cloud Landing Zone              | ---> | Schema Validator & Dead-Letter Queue (DLQ)           |   |
+|   | (GCS / S3 Staging partitioned by:     |      | (Rejects malformed vendor/scanner files; tags        |   |
+|   |  /bu-or-client/env/source/YYYY-MM-DD) |      |  source provenance & trust level)                    |   |
+|   +---------------------------------------+      +--------------------------+---------------------------+   |
++-----------------------------------------------------------------------------|-------------------------------+
+                                                                              |  Event-Driven (Pub/Sub / SQS)
+                                                                              v
++-------------------------------------------------------------------------------------------------------------+
+|                           3. ENTERPRISE DATA PROCESSOR (STATELESS WORKER POOL)                              |
+|                                                                                                             |
+|   +-------------------------+    +--------------------------------------+    +--------------------------+   |
+|   | 1. Adapter Registry     | -> | 2. CMDB & Catalog Identity Resolver  | -> | 3. Cross-Layer Correlator|   |
+|   | (Cloud, K8s, Legacy,    |    | (Maps IP/ARN/URI -> Backstage Entity,|    | (Links Code Repo -> Image|   |
+|   |  AI/LLM, Vendor CBOMs)  |    |  ServiceNow CMDB, Practice/Client BU)|    |  -> Pod/VM -> Public LB) |   |
+|   +-------------------------+    +--------------------------------------+    +------------+-------------+   |
+|                                                                                           |                 |
+|                                                                                           v                 |
+|                                                                              +--------------------------+   |
+|                                                                              | 4. Consultancy Risk      |   |
+|                                                                              |    Scoring Engine        |   |
+|                                                                              | (HNDL Data Shelf-Life +  |   |
+|                                                                              |  Client SLA + Exposure)  |   |
+|                                                                              +------------+-------------+   |
++-------------------------------------------------------------------------------------------|-----------------+
+                                                                                            |
+                                             +----------------------------------------------+
+                                             |                                              |
+                                             v                                              v
++-------------------------------------------------------------------------------------------------------------+
+|                                   4. DUAL-PERSISTENCE ENTERPRISE STORAGE                                    |
+|                                                                                                             |
+|   +---------------------------------------------------+   +---------------------------------------------+   |
+|   | Immutable CBOM Data Lake (GCS / Object Storage)   |   | Enterprise Inventory DB (PostgreSQL)        |   |
+|   | - Canonical CycloneDX v1.6 JSON                   |   | - Multi-Tenant (Practice / Client / BU)     |   |
+|   | - Cryptographically Signed for Client Audits &    |   | - Cryptographic Asset Graph & Lineage       |   |
+|   |   Regulatory Compliance (DORA, NIST, CNSA 2.0)    |   | - Remediation SLA & Trend Analytics         |   |
+|   +---------------------------------------------------+   +----------------------+----------------------+   |
++----------------------------------------------------------------------------------|--------------------------+
+                                                                                   |
+                       +-----------------------------------------------------------+
+                       |                           |                               |
+                       v                           v                               v
++-------------------------------------------------------------------------------------------------------------+
+|                                  5. CONSUMPTION, GOVERNANCE & REMEDIATION                                   |
+|                                                                                                             |
+|   +---------------------------------+   +---------------------------------+   +-------------------------+   |
+|   | Backstage Developer Portal      |   | CISO / Practice Leadership BI   |   | Automated Action & GRC  |   |
+|   | - Service Owner PQC Tab         |   | - Readiness by Cloud/BU/Client  |   | - ServiceNow / Jira     |   |
+|   | - AI/LLM & Microservice Bombs   |   | - Legacy Tech-Debt Heatmap      |   | - Vendor Contract TPRM  |   |
+|   | - Self-Service PQC Cert/KMS     |   | - Audit Export (CycloneDX)      |   | - CI/CD Policy Gates    |   |
+|   +---------------------------------+   +---------------------------------+   +-------------------------+   |
++-------------------------------------------------------------------------------------------------------------+
