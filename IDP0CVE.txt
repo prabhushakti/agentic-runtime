@@ -1,3 +1,10 @@
+1. Initial Page Load: The user opens the dashboard. The browser loads a lightweight HTML page with embedded HTMX and CSS—no heavy JavaScript bundles are downloaded.
+2. Active Directory Authentication: Before traffic reaches your app, the Auth Sidecar intercepts the request, authenticates the user against Active Directory (via OIDC/ADFS or LDAP), and attaches verified headers (X-Forwarded-User, X-Forwarded-Groups).
+3. Partial HTMX Requests: Once the shell loads, HTMX triggers asynchronous requests for each dashboard widget (e.g., hx-get="/partials/xray", hx-get="/partials/pqc-status").
+4. Background Data Aggregation (Zero SDKs): Instead of querying external APIs on every user click—or importing bloated vendor SDKs—a background worker in your Go binary polls Kubernetes, JFrog Xray, and your PQC scanner using pure HTTPS/JSON calls and stores the results in memory or SQLite.
+5. HTML Fragment Response: Your backend enforces RBAC using the AD group headers, renders a small HTML snippet (html/template), and sends it back to the browser. HTMX swaps that snippet directly into the DOM without a full page reload.
+
+
 +-----------------------------------------------------------------------------------+
 |                                  USER'S BROWSER                                   |
 |  [ Static HTML5 + HTMX (14KB) + Pico CSS ]  <-- Zero JS Build / Zero node_modules |
