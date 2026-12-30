@@ -1,0 +1,41 @@
++-----------------------------------------------------------------------------------+
+|                                  USER'S BROWSER                                   |
+|  [ Static HTML5 + HTMX (14KB) + Pico CSS ]  <-- Zero JS Build / Zero node_modules |
++-----------------------------------------------------------------------------------+
+         |                                                         ^
+         | 1. HTTPS Request (GET /dashboard or hx-get)             | 6. HTML Fragment
+         v                                                         |    (e.g., <tr> rows)
++-----------------------------------------------------------------------------------+
+|                         INGRESS / REVERSE PROXY (TLS 1.3)                         |
++-----------------------------------------------------------------------------------+
+         |                                                         ^
+         | 2. Forward Auth Check                                   |
+         v                                                         |
++---------------------------------+                                |
+|      AUTH SIDECAR / PROXY       |                                |
+|     (e.g., OAuth2 Proxy)        |                                |
+|  - Validates AD / OIDC / LDAP   |                                |
+|  - Injects X-Forwarded-User     |                                |
++---------------------------------+                                |
+         |                                                         |
+         | 3. Authenticated Request + Identity Headers             |
+         v                                                         |
++-----------------------------------------------------------------------------------+
+|                  ZERO-CVE BACKEND POD (Distroless / Scratch Image)                |
+|               Single Static Go Binary (Standard Library: net/http)                |
+|                                                                                   |
+|  +---------------------------+    +--------------------------------------------+  |
+|  |   HTMX Route Handlers     |    |         Background Poller & Cache          |  |
+|  |  - Checks AD Group Header |    |      (In-Memory Structs / SQLite DB)       |  |
+|  |  - Renders html/template  |    |  - Fetches & normalizes JSON on schedule   |  |
+|  +---------------------------+    +--------------------------------------------+  |
++-----------------------------------------------------------------------------------+
+         |                                  |                                 |
+         | 4a. REST API (ServiceAccount)    | 4b. REST API (Token)            | 4c. TLS Handshake / API
+         v                                  v                                 v
++-----------------------+      +-------------------------+      +---------------------------+
+|    KUBERNETES API     |      |    JFROG XRAY API       |      |   PQC TLS / CERT SCANNER  |
+| - /api/v1/pods        |      | - /xray/api/v1/summary  |      | - Checks Key Exchange     |
+| - /apis/apps/v1/...   |      | - CVE counts & severity |      |   (e.g., X25519MLKEM768)  |
+| - Ingres & TLS Secrets|      | - Artifact scan status  |      | - Cert algorithms (RSA/ECC|
++-----------------------+      +-------------------------+      +---------------------------+
